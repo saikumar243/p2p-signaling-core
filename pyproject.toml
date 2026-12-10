@@ -7,7 +7,7 @@ name = "p2pcore"
 version = "0.1.0"
 description = "Experimental private-rendezvous signaling over an untrusted mailbox server"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "V SAI KUMAR" }]
 dependencies = ["noiseprotocol>=0.3.1", "cryptography>=41"]
