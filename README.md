@@ -1,5 +1,7 @@
 # p2p-signaling-core
 
+![tests](https://github.com/saikumar243/p2p-signaling-core/actions/workflows/ci.yml/badge.svg)
+
 > ⚠️ **Experimental research prototype. Not audited. Do not use to protect anything important.**
 
 Private rendezvous for peer-to-peer apps: two peers use an **untrusted mailbox server** to
