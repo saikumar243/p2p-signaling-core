@@ -60,7 +60,7 @@ volume. It can also drop messages (denial of service). Details in [docs/threat-m
 ## Roadmap
 
 - [x] Stage 1: private rendezvous, replay/tamper tests
-- [ ] Stage 2: direct attempt, then relay fallback with authenticated, replay-safe path switch
+- [x] Stage 2: direct attempt, then relay fallback with authenticated, replay-safe path switch
 - [ ] Stage 3: self-certifying identities, signed expiring location records
 - [ ] Companion repo: offline invitations and device recovery
 
