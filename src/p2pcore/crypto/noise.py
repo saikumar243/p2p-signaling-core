@@ -30,11 +30,14 @@ def unpad(blob: bytes) -> bytes:
 
 
 class NoiseSession:
-    def __init__(self, secret: bytes, session_counter: int, initiator: bool):
+    def __init__(self, secret: bytes, session_counter: int, initiator: bool, caps: bytes = b""):
         self.initiator = initiator
         self.n = NoiseConnection.from_name(PROTOCOL)
         self.n.set_psks(handshake_psk(secret, session_counter))
-        self.n.set_prologue(b"p2pcore-v0|" + str(session_counter).encode())
+        prologue = b"p2pcore-v0|" + str(session_counter).encode()
+        if caps:
+            prologue += b"|" + caps  # both sides must agree: no silent downgrade
+        self.n.set_prologue(prologue)
         (self.n.set_as_initiator if initiator else self.n.set_as_responder)()
         self.n.start_handshake()
 

@@ -15,6 +15,11 @@ def _hkdf(secret: bytes, info: bytes, length: int = ID_LEN) -> bytes:
     return HKDF(algorithm=hashes.SHA256(), length=length, salt=SALT, info=info).derive(secret)
 
 
+def derive(secret: bytes, info: bytes, length: int = 32) -> bytes:
+    """Public HKDF helper; callers must use distinct `info` labels per purpose."""
+    return _hkdf(secret, info, length)
+
+
 def mailbox_id(secret: bytes, direction: str, session_counter: int) -> str:
     """direction is 'i2r' (initiator -> responder) or 'r2i'. Returns 64 hex chars."""
     if direction not in ("i2r", "r2i"):

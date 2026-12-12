@@ -37,10 +37,12 @@ class MailboxClient:
 
 
 class Peer:
-    def __init__(self, base_url, secret: bytes, session_counter: int, initiator: bool):
+    def __init__(self, base_url, secret: bytes, session_counter: int, initiator: bool, caps: bytes = b""):
         self.mb = MailboxClient(base_url)
         self.initiator = initiator
-        self.ns = NoiseSession(secret, session_counter, initiator)
+        self.caps = caps
+        self.session_counter = session_counter
+        self.ns = NoiseSession(secret, session_counter, initiator, caps)
         out, inn = ("i2r", "r2i") if initiator else ("r2i", "i2r")
         self.out_id = mailbox_id(secret, out, session_counter)
         self.in_id = mailbox_id(secret, inn, session_counter)
