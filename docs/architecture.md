@@ -15,3 +15,23 @@
 
 ## Wire format
 `frame = len(2 bytes, big endian) || noise_message || zero padding` up to exactly 1024 bytes.
+
+---
+
+# Stage 2 components
+
+| Component | File | Role |
+|---|---|---|
+| Path keys / packets | `crypto/pathkeys.py` | HKDF per-direction keys, ChaCha20-Poly1305 packet seal/open, sliding replay window |
+| Relay | `net/relay.py` | Untrusted UDP forwarder keyed by `relay_id`; max 2 endpoints per session; idle expiry; test hook `on_forward` |
+| Transport | `net/transport.py` | Probe, fallback, authenticated switch, upgrade back; receive thread |
+| Connection | `client/connection.py` | Bootstraps path keys over the Stage 1 Noise channel, then runs the transport |
+
+Protocol details: [path-switch.md](path-switch.md).
+
+## Design choices
+- **Secret delivered inside Noise, not derived from the handshake hash.** Keeps the Noise library behind a small interface and works with any Noise implementation.
+- **Separate key per direction and one sequence space across paths.** Prevents reflection and nonce reuse, and makes replay across paths impossible.
+- **Receiving is path-agnostic.** A switch only changes where each side sends, so there is no "wrong path" window where valid packets are lost.
+- **Threads + blocking sockets.** Simple and deterministic for a prototype; async is an easy later port.
+- **Simulated NAT via `send_filter`.** Tests and demo drop direct traffic deterministically, so anyone can reproduce the fallback without special network setups.

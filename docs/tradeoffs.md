@@ -8,3 +8,16 @@
 - **Rate limits by IP** can be bypassed with many IPs and may punish NAT-shared users. They are a speed bump, not a defense.
 - **No identity hiding from key holders and no post-compromise security.** Leaked S exposes future sessions.
 - **Not audited; custom composition.** The primitives are standard, but their composition here is untested by experts.
+
+---
+
+# Stage 2 tradeoffs and limitations
+
+- **Cleartext authenticated header.** Lets the relay see packet types, epochs and sequence numbers (including when a switch occurs). Encrypting the header would hide that, but the relay then cannot cheaply drop obvious junk and the format gets more complex.
+- **Unauthenticated relay registration.** The relay has no shared key with peers, so it cannot tell a real peer from an attacker who learned `relay_id`. Fixing this needs relay accounts or credentials, which reintroduces trust and identity. Impact is limited to DoS.
+- **Forced relaying cannot be prevented.** If the network blocks direct UDP, we cannot tell attack from NAT. We limit the damage (ciphertext only, periodic upgrade attempts) instead of claiming prevention.
+- **Equal-epoch conflicts.** If both sides propose different targets at the same epoch, neither wins deterministically. Probes make this rare because success is symmetric, but a tie-break rule (for example, initiator wins) is future work.
+- **No STUN/ICE.** Candidates are the bound local addresses. This keeps the repo runnable and testable anywhere, but real internet traversal needs candidate gathering (RFC 8445/8489) and, for hard NATs, relay allocation like TURN (RFC 8656).
+- **Threads and polling timers.** Simple and deterministic; not tuned for thousands of sessions. The relay is a few dozen lines, not a hardened TURN server.
+- **Single relay, no congestion control, no rekeying.**
+- **Replay window of 64** accepts modest reordering only; heavily reordered traffic would be dropped.

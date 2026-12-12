@@ -25,3 +25,57 @@ Each payload is AEAD-encrypted with an incrementing nonce, padded to 1024 bytes,
 | Handshake from another session | Prologue/PSK mismatch, rejected |
 | Blob dropped | Timeout; peers retry with next session counter |
 | Wrong secret | Handshake fails |
+
+---
+
+# Stage 2 flows
+
+## Path setup and fallback
+```mermaid
+sequenceDiagram
+    participant A as Alice
+    participant M as Mailbox (untrusted)
+    participant R as Relay (untrusted)
+    participant B as Bob
+    Note over A,B: Stage 1 Noise handshake done (caps bound in prologue)
+    A->>M: Noise{path_init: secret, candidates, relay}
+    M->>B: (opaque blob)
+    B->>M: Noise{path_ack: candidates}
+    M->>A: (opaque blob)
+    A-->>B: PROBE (direct)
+    B-->>A: PROBE_ACK (direct)
+    Note over A,B: if ACK arrives -> use direct path, epoch 0
+    A--xB: PROBE (blocked)
+    Note over A,B: no ACK within timeout
+    A->>R: HELLO(relay_id)
+    B->>R: HELLO(relay_id)
+    A->>R: SWITCH(relay, epoch 1)
+    R->>B: SWITCH (forwarded, still authenticated)
+    B->>R: SWITCH_ACK(epoch 1)
+    R->>A: SWITCH_ACK
+    A->>R: DATA (E2E encrypted)
+    R->>B: DATA
+```
+
+## Upgrade back to direct
+```mermaid
+sequenceDiagram
+    participant A as Alice
+    participant B as Bob
+    Note over A,B: currently on relay, epoch 1
+    A->>B: PROBE (direct)
+    B->>A: PROBE_ACK
+    A->>B: SWITCH(direct, epoch 2)
+    B->>A: SWITCH_ACK(epoch 2)
+    Note over A,B: old SWITCH(relay, epoch 1) is now rejected (epoch and replay)
+```
+
+## Failure cases
+| Event | Result |
+|---|---|
+| Forged SWITCH or data | AEAD failure, dropped |
+| Captured SWITCH replayed | Replay window / stale epoch, ignored |
+| Relay flips a bit | AEAD failure, dropped |
+| Relay duplicates a packet | Delivered once |
+| Peers disagree on `caps` | Handshake fails |
+| Switch not acknowledged | `ConnectionError` after `switch_timeout` |
