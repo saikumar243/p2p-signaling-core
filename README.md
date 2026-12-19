@@ -39,8 +39,8 @@ The server enforces: fixed 1024-byte blobs, 5 min TTL, delete-on-read, per-mailb
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-python demo/demo.py        # two peers meet through a local mailbox server
-pytest                     # 16 tests: KDF, mailbox rules, replay, tamper
+python demo/demo_stage3.py   # find -> meet privately -> connect
+pytest                     # 66 tests: KDF, mailbox rules, replay, tamper
 python -m p2pcore.server.mailbox --port 8080   # run the server alone
 ```
 
@@ -61,7 +61,7 @@ volume. It can also drop messages (denial of service). Details in [docs/threat-m
 
 - [x] Stage 1: private rendezvous, replay/tamper tests
 - [x] Stage 2: direct attempt, then relay fallback with authenticated, replay-safe path switch
-- [ ] Stage 3: self-certifying identities, signed expiring location records
+- [x] Stage 3: self-certifying identities, signed expiring location records
 - [ ] Companion repo: offline invitations and device recovery
 
 ## License
