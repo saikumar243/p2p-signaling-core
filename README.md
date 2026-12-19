@@ -56,6 +56,7 @@ volume. It can also drop messages (denial of service). Details in [docs/threat-m
 - [Message flows](docs/message-flows.md)
 - [Tradeoffs and limitations](docs/tradeoffs.md)
 - [References](docs/references.md)
+- [Discovery](docs/discovery.md)
 
 ## Roadmap
 
