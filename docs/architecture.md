@@ -35,3 +35,23 @@ Protocol details: [path-switch.md](path-switch.md).
 - **Receiving is path-agnostic.** A switch only changes where each side sends, so there is no "wrong path" window where valid packets are lost.
 - **Threads + blocking sockets.** Simple and deterministic for a prototype; async is an easy later port.
 - **Simulated NAT via `send_filter`.** Tests and demo drop direct traffic deterministically, so anyone can reproduce the fallback without special network setups.
+
+---
+
+# Stage 3 components (`src/p2pcore/discovery/`)
+
+| Module | Role |
+|---|---|
+| `identity.py` | Ed25519 identity, `peer_id = H(pub)`, signature verification |
+| `records.py` | Contact, per-epoch ids/keys, signed record, seal/open with all validation checks |
+| `pow.py` | Hashcash-style stamp |
+| `directory.py` | Untrusted in-process directory with ownership, monotonic seq, PoW, rate limits, caps, expiry |
+| `resolver.py` | `Publisher` (publish + pre-publish), `Resolver` (multi-directory, rollback floor), `SeenStore` |
+
+Protocol details: [discovery.md](discovery.md).
+
+## Design choices
+- **Capability-gated lookup instead of a global namespace.** Without the contact you cannot even compute where to look, which removes enumeration and makes spam targeting hard. The price is that discovery is for people you share a contact with.
+- **Two signatures with different jobs.** The inner (identity) signature authenticates *Alice* to resolvers; the outer (epoch key) signature authenticates *ownership of an entry* to the directory without revealing her identity.
+- **Epoch-derived ids and ownership keys** prevent long-term tracking by the directory (Tor v3 onion services use the same idea with key blinding).
+- **Plug into earlier stages:** records carry the mailbox and relay endpoints, and the contact yields the Stage 1 secret.

@@ -71,3 +71,39 @@ S is high entropy (32 random bytes) and shared over a trusted channel. Noise and
 - **Amplification/DoS hardening, congestion control, rekeying** (64-bit sequence space makes exhaustion unrealistic for signaling-sized sessions).
 - **Candidate discovery.** There is no STUN-style discovery. Peers advertise the address they bound (configurable with `advertise_host`), so real-world NAT traversal across the internet needs extra work.
 - **Concurrent conflicting switches** with equal epoch are not tie-broken (see tradeoffs).
+
+---
+
+# Stage 3 additions: discovery directory
+
+## New adversaries
+| ID | Adversary | Capabilities |
+|---|---|---|
+| A7 | Malicious directory operator | Reads everything stored, withholds, serves stale or garbage, colludes with others |
+| A8 | Spammer / Sybil | Creates many entries, floods requests |
+| A9 | Malicious contact | Legitimately holds Alice's `read_key` |
+| A10 | Network attacker with an old envelope | Replays previously valid data |
+
+## Protections
+| Goal | Mechanism |
+|---|---|
+| No forged location | identity-bound signature, checked by the resolver |
+| No replay of old locations | `exp`, per-peer `seq` floor, directory seq monotonicity |
+| Content privacy from the directory | AEAD record, per-epoch keys and ids |
+| Spam resistance | PoW with adaptive difficulty, rate limits, caps, expiry, ownership |
+| No enumeration | secret-derived 256-bit lookup ids |
+
+## Visible to the directory (and why)
+- Client IPs and request timing; which opaque lookup ids are requested and when.
+- That the same client publishes to two ids (current and next epoch) at once.
+- Blob size, `seq` and `exp` of each envelope (it must enforce monotonic seq and expiry).
+- It cannot see peer ids, endpoints, or link epochs by key or id.
+
+## Not protected in Stage 3
+- **Availability.** All reachable directories can withhold; resolvers then fail closed.
+- **Sybil attacks are only made expensive, not impossible.** A well-funded spammer can still fill a directory; operators should tune PoW and caps. A real network needs more (reputation, paid or invited publishing).
+- **Contact holders can squat a lookup id** before Alice publishes (a denial of service, never impersonation). Mitigations: pre-publish; Alice detects `owner_mismatch` and issues a new contact.
+- **Revoking one contact** requires rotating the `read_key` for everyone (issue a new contact).
+- **A peer who has never seen the newest record** can be served an older valid one until it expires (bounded by ttl).
+- **Counter agreement.** The demo uses the record `seq` as Stage 1's session counter, so each published record supports one session.
+- **No transparency or witnesses**; a key-transparency log (CONIKS-style) would detect equivocation but is out of scope.

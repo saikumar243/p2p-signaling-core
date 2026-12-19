@@ -21,3 +21,16 @@
 - **Threads and polling timers.** Simple and deterministic; not tuned for thousands of sessions. The relay is a few dozen lines, not a hardened TURN server.
 - **Single relay, no congestion control, no rekeying.**
 - **Replay window of 64** accepts modest reordering only; heavily reordered traffic would be dropped.
+
+---
+
+# Stage 3 tradeoffs and limitations
+
+- **Discovery needs a contact.** Capability-gated lookup gives privacy and spam resistance, but strangers cannot look each other up. A public mode (a well-known read key) is possible but gives up enumeration resistance.
+- **PoW is a blunt tool.** It taxes spammers and laptops alike, and favors attackers with GPUs. We use it together with rate limits and caps, and make difficulty adaptive; it is not a Sybil solution.
+- **Contact revocation is all-or-nothing.** Rotating `read_key` re-keys every lookup id and invalidates the contact for everyone who held it.
+- **Squatting by contact holders is possible**, mitigated by pre-publish and detection, not prevented.
+- **Clock dependence.** Epochs and expiry need roughly synchronized clocks (skew tolerance 2 minutes, plus a neighbour epoch on each side).
+- **Seq floor needs persistent state** on the resolver. Losing it re-opens replay of older valid records until they expire.
+- **In-process directory.** Real deployments need a network front end, TLS, and operator-side abuse handling.
+- **Single endpoint set per record**; no multi-device records yet (Repo 2's device log is the natural place to plug that in).

@@ -79,3 +79,22 @@ sequenceDiagram
 | Relay duplicates a packet | Delivered once |
 | Peers disagree on `caps` | Handshake fails |
 | Switch not acknowledged | `ConnectionError` after `switch_timeout` |
+
+---
+
+# Stage 3 flow
+
+```mermaid
+sequenceDiagram
+    participant A as Alice
+    participant D as Directory (untrusted)
+    participant B as Bob
+    A-->>B: contact (identity pub + read_key), out of band
+    A->>D: PUT lid_e: Seal(rk_e, signed record), PoW if new, owner sig
+    A->>D: PUT lid_(e+1): pre-publish next epoch
+    B->>D: GET lid_(e-1), lid_e, lid_(e+1)
+    D->>B: envelopes (or nothing, or lies)
+    B->>B: decrypt, check identity binding, signature, expiry, seq floor
+    Note over A,B: record gives mailbox + relay; contact gives Stage 1 secret
+    A->>B: Stage 1 handshake via mailbox, then Stage 2 path setup
+```
